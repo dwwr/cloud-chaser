@@ -7,24 +7,26 @@ Make instrumentals, split stems, export to different file types for remixing and
 
 | splash | main | stem splitter |
 |---|---|---|
-|<img width="1280" height="1508" alt="cloud-chaser-splash" src="https://github.com/user-attachments/assets/878efb75-1438-4e4d-8189-936f22a479cc" /> | <img width="1280" height="1508" alt="cloud-chaser-main" src="https://github.com/user-attachments/assets/522daa23-6456-4f77-b482-4a3d51c54b71" /> | <img width="1280" height="2208" alt="cloud-chaser-stems" src="https://github.com/user-attachments/assets/74440ef4-abac-46aa-b3cc-215910fbfc24" /> |
+|<img width="1280" height="1508" alt="cloud-chaser-splash" src="https://github.com/user-attachments/assets/f54df2b7-fafc-4b9c-9313-989b0b5bb850" /> |<img width="1280" height="1508" alt="cloud-chaser-main" src="https://github.com/user-attachments/assets/522daa23-6456-4f77-b482-4a3d51c54b71" />|<img width="1280" height="2208" alt="cloud-chaser-stems" src="https://github.com/user-attachments/assets/74440ef4-abac-46aa-b3cc-215910fbfc24" /> |
 
 ## Mac app
 
-Download `Cloud.Chaser-1.1.0-arm64-mac.zip` from the [GitHub Releases](https://github.com/dwwr/cloud-chaser/releases) page. This build is for Apple silicon Macs.
-
-Unzip it and move `Cloud Chaser.app` into Applications.
-
-The app is not signed. The first time you open it, macOS blocks it. Open System Settings, go to Privacy & Security, and click Open Anyway next to the Cloud Chaser message. Confirm when macOS asks again.
-
-The first launch can take a while. Cloud Chaser installs the stem tools, and it downloads ffmpeg when your Mac does not already have it. Later launches skip that install.
+**Mac (Apple silicon)** 
+1. download `Cloud.Chaser-1.1.1-arm64-mac.zip`
+2. unzip, drag .app to applications folder
+3. try to open it- it will fail, don't move to trash
+4. open Settings -> Privacy & Security, scroll to Security at bottom, and update "Allow applications from" -> App Store & Known Developers
+5. Try to open again, then allow the application from that same part of the security section
+6. First launch installs necessary dependencies & tools.
+   
+The first launch can take a while. Cloud Chaser installs its tools, the stem models, and ffmpeg. Later launches skip anything already installed.
 
 ## Command line
 
-The same release page has `cloud-chaser-cli-1.1.0.zip`. You can also use a checkout of this repository. The commands need Python 3.10 or newer.
+The same release page has `cloud-chaser-cli-1.1.1.zip`. You can also use a checkout of this repository. The commands need Python 3.10 or newer.
 
 ```bash
-unzip cloud-chaser-cli-1.1.0.zip -d cloud-chaser
+unzip cloud-chaser-cli-1.1.1.zip -d cloud-chaser
 cd cloud-chaser
 python3 -m venv .venv
 source .venv/bin/activate
