@@ -1,9 +1,11 @@
+import { TitleMark } from "./title-mark";
+
 export default function Page() {
   return (
     <main>
       <form id="form">
         <header>
-          <h1>Cloud Chaser</h1>
+          <TitleMark />
         </header>
         <fieldset>
           <legend>Source</legend>
