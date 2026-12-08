@@ -125,7 +125,22 @@ form.addEventListener("submit", async (event) => {
     setStatus("Whole track is only available for a link.", "error");
     return;
   }
-  const body = { url: urlInput.value.trim(), mode, format: audioFormat };
+  const chooser = window.cloudChaser && window.cloudChaser.chooseFolder;
+  if (typeof chooser !== "function") {
+    result.hidden = false;
+    setStatus("Choose a folder in the app.", "error");
+    return;
+  }
+  const destination = await chooser();
+  if (!destination) {
+    return;
+  }
+  const body = {
+    url: urlInput.value.trim(),
+    mode,
+    format: audioFormat,
+    destination,
+  };
   if (mode === "instrumental") {
     const single = presetSelect.value === "instrumental";
     body.submix = !single && submixInput.checked;
@@ -139,9 +154,10 @@ form.addEventListener("submit", async (event) => {
   filesEl.replaceChildren();
   logEl.hidden = true;
   logEl.textContent = "";
-  setStatus("Starting…", "running");
+  hideFolder();
+  setStatus("Preparing...", "running");
   submitButton.disabled = true;
-  submitButton.textContent = "Working…";
+  submitButton.textContent = "Preparing...";
 
   try {
     const response = await fetch(
@@ -181,15 +197,17 @@ async function watch(id, mine) {
       logEl.textContent = job.log;
     }
     if (job.status === "done" || job.status === "error") {
-      renderFiles(job.files || []);
-      if (job.status === "done" && !(job.files || []).length) {
-        finish("Finished, but no audio file was found.", "error");
+      filesEl.replaceChildren();
+      if (job.status === "done") {
+        showFolder(id);
+        finish("Saved.", "done");
         return;
       }
-      finish(job.status === "done" ? "Ready" : "Failed", job.status);
+      hideFolder();
+      finish("Failed", job.status);
       return;
     }
-    setStatus(job.status === "queued" ? "Queued…" : "Working…", "running");
+    setStatus("Preparing...", "running");
     window.setTimeout(() => watch(id, mine), 1000);
   } catch (error) {
     if (mine !== ticket) {
@@ -199,25 +217,42 @@ async function watch(id, mine) {
   }
 }
 
-function renderFiles(files) {
-  filesEl.replaceChildren();
-  for (const file of files) {
-    if (!file.url || !String(file.url).startsWith("/files/")) {
-      continue;
-    }
-    const item = document.createElement("li");
-    const link = document.createElement("a");
-    link.href = file.url;
-    link.download = "";
-    link.textContent = file.name || "Download";
-    item.append(link);
-    filesEl.append(item);
-  }
-}
-
 function setStatus(text, state) {
   statusEl.textContent = text;
   statusEl.dataset.state = state;
+}
+
+function folderEl() {
+  let folder = document.querySelector("#folder");
+  if (!folder) {
+    folder = document.createElement("p");
+    folder.id = "folder";
+    filesEl.insertAdjacentElement("afterend", folder);
+  }
+  return folder;
+}
+
+function hideFolder() {
+  const folder = document.querySelector("#folder");
+  if (!folder) {
+    return;
+  }
+  folder.hidden = true;
+  folder.replaceChildren();
+}
+
+function showFolder(id) {
+  const folder = folderEl();
+  folder.hidden = false;
+  folder.replaceChildren();
+  const link = document.createElement("a");
+  link.href = "#";
+  link.textContent = "Show in Finder";
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    fetch("/api/jobs/" + id + "/reveal", { method: "POST" });
+  });
+  folder.append(link);
 }
 
 function finish(text, state) {
@@ -399,6 +434,7 @@ function fileRequest(file, body) {
   data.append("file", file);
   data.append("mode", body.mode);
   data.append("format", body.format);
+  data.append("destination", body.destination);
   if (body.mode === "instrumental") {
     data.append("submix", body.submix ? "true" : "false");
     if (Array.isArray(body.stems)) {

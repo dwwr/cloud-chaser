@@ -1,14 +1,22 @@
 :root {
-  --bg: #00ffff;
-  --bg-glow: #0000ff;
-  --card: #0080ff;
-  --ink: #8000ff;
-  --muted: #ff00ff;
-  --line: #ff0080;
-  --accent: #ff0000;
-  --accent-ink: #ff8000;
-  --danger: #00ff00;
-  --ok: #00ff80;
+  color-scheme: light dark;
+  --window: light-dark(#ececec, #1e1e1e);
+  --group: light-dark(#ffffff, #2c2c2e);
+  --separator: light-dark(rgb(60 60 67 / 18%), rgb(255 255 255 / 18%));
+  --control-border: #c7c7cc;
+  --button-fill: light-dark(#e5e5ea, #48484a);
+  --button-border: light-dark(#c7c7cc, #636366);
+  --ink: light-dark(#1d1d1f, #f5f5f7);
+  --field-ink: #1d1d1f;
+  --placeholder: #8e8e93;
+  --blush: #ff0080;
+  --title: #ff0080;
+  --title-shadow: #8000ff;
+  --legend: #1a7eae;
+  --button-ink: #ff8000;
+  --danger: #0b6b34;
+  --ok: #0b6b34;
+  --file-link: #0b6b34;
   --field-slant: -12deg;
   --field-upright: 12deg;
 }
@@ -20,9 +28,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at top, var(--bg-glow) 0%, transparent 58%),
-    var(--bg);
+  background: var(--window);
   color: var(--ink);
   font:
     17px/1.5 "Avenir Next",
@@ -31,9 +37,12 @@ body {
 }
 
 main {
+  position: relative;
   width: min(40rem, calc(100% - 2rem));
   margin: 0 auto;
   padding: 4.5rem 0 3rem;
+  background: var(--group);
+  border: 1px solid var(--separator);
 }
 
 header {
@@ -42,6 +51,36 @@ header {
   align-items: center;
   justify-content: center;
   text-align: center;
+  overflow: hidden;
+}
+
+.title-wave {
+  position: absolute;
+  left: var(--wave-left, 0);
+  top: var(--wave-center, 50%);
+  z-index: 0;
+  display: block;
+  width: var(--wave-width, 100%);
+  height: 12rem;
+  margin: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.title-wave path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+form,
+#result,
+.sites,
+.rights {
+  position: relative;
+  z-index: 1;
 }
 
 h1 {
@@ -53,16 +92,15 @@ h1 {
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.05;
-  color: var(--line);
+  color: var(--title);
   text-shadow:
-    0.06em 0 0 color-mix(in srgb, var(--line) 62%, transparent),
-    0.12em 0 0 color-mix(in srgb, var(--line) 34%, transparent),
-    0 2px 16px var(--ink);
+    0.06em 0 0 color-mix(in srgb, var(--title) 62%, transparent),
+    0.12em 0 0 color-mix(in srgb, var(--title) 34%, transparent);
 }
 
 .lede,
 .rights {
-  color: var(--muted);
+  color: var(--ok);
 }
 
 .lede {
@@ -74,18 +112,10 @@ form,
 #result {
   margin-top: 1.75rem;
   padding: 1.15rem;
-  background: var(--card);
-  border-radius: 1rem;
+  background: transparent;
+  border: 0;
   display: flex;
   flex-direction: column;
-}
-
-form {
-  border: 0;
-}
-
-#result {
-  border: 1px solid var(--line);
 }
 
 #result[hidden] {
@@ -100,7 +130,7 @@ form {
 
 .control {
   display: block;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 0.7rem;
   background-color: white;
 }
@@ -112,14 +142,14 @@ select {
   padding: 0.75rem 0.8rem;
   border: 0;
   border-radius: 0;
-  color: var(--ink);
+  color: var(--field-ink);
   font: inherit;
   font-style: italic;
   background-color: transparent;
 }
 
 input[type="url"]::placeholder {
-  color: var(--ink);
+  color: var(--placeholder);
   opacity: 1;
 }
 
@@ -152,14 +182,13 @@ input[type="file"]::file-selector-button {
   padding: 0.35rem 0.7rem;
   border: 0;
   border-radius: 0.5rem;
-  color: var(--accent-ink);
+  color: var(--button-ink);
   font: inherit;
   font-style: italic;
   font-weight: 650;
   text-shadow:
-    0.06em 0 0 color-mix(in srgb, var(--accent-ink) 62%, transparent),
-    0.12em 0 0 color-mix(in srgb, var(--accent-ink) 34%, transparent),
-    0 2px 16px var(--accent-ink);
+    0.06em 0 0 color-mix(in srgb, var(--button-ink) 62%, transparent),
+    0.12em 0 0 color-mix(in srgb, var(--button-ink) 34%, transparent);
   cursor: pointer;
 }
 
@@ -170,7 +199,7 @@ input[type="file"]::file-selector-button {
 }
 
 .types {
-  color: var(--ok);
+  color: var(--legend);
 }
 
 .file-error {
@@ -189,14 +218,13 @@ fieldset {
 
 legend,
 .field > span:not(.control) {
-  color: var(--ok);
+  color: var(--legend);
   font-style: italic;
   font-weight: 600;
   font-size: 1.15rem;
   text-shadow:
-    0.06em 0 0 color-mix(in srgb, var(--ok) 62%, transparent),
-    0.12em 0 0 color-mix(in srgb, var(--ok) 34%, transparent),
-    0 2px 16px var(--ok);
+    0.06em 0 0 color-mix(in srgb, var(--legend) 62%, transparent),
+    0.12em 0 0 color-mix(in srgb, var(--legend) 34%, transparent);
 }
 
 legend {
@@ -212,6 +240,7 @@ legend {
 .mode,
 .stem,
 .check {
+  color: var(--field-ink);
   font-style: italic;
 }
 
@@ -241,14 +270,14 @@ legend {
   overflow: hidden;
   min-height: 3rem;
   padding: 0.75rem 0.85rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 0.75rem;
   background-color: white;
   cursor: pointer;
 }
 
 .mode:has(input:checked) {
-  border-color: var(--line);
+  border-color: var(--control-border);
 }
 
 .mode input {
@@ -277,7 +306,7 @@ legend {
   width: calc(20% + 0.75rem);
   background: radial-gradient(
     140% 150% at right center,
-    var(--line) 0 30%,
+    var(--blush) 0 30%,
     transparent 64%
   );
   filter: blur(6px);
@@ -316,7 +345,7 @@ legend {
   width: calc(20% + 0.75rem);
   background: radial-gradient(
     140% 150% at left center,
-    var(--line) 0 30%,
+    var(--blush) 0 30%,
     transparent 64%
   );
   filter: blur(6px);
@@ -332,14 +361,16 @@ legend {
 #hint {
   min-height: 1.5em;
   margin: 0.85rem 0 0;
-  color: var(--ok);
+  color: var(--legend);
   font-size: 0.92rem;
 }
 
 .control:has(> button) {
   margin-top: 1rem;
-  border: 0;
+  border: 1px solid var(--button-border);
   border-radius: 0.75rem;
+  background-color: var(--button-fill);
+  overflow: hidden;
   display: flex;
   width: 50%;
   align-self: flex-end;
@@ -351,14 +382,13 @@ button {
   border: 0;
   border-radius: 0;
   background-color: transparent;
-  color: var(--accent-ink);
+  color: var(--button-ink);
   font: inherit;
   font-style: italic;
   font-weight: 650;
   text-shadow:
-    0.06em 0 0 color-mix(in srgb, var(--accent-ink) 62%, transparent),
-    0.12em 0 0 color-mix(in srgb, var(--accent-ink) 34%, transparent),
-    0 2px 16px var(--accent-ink);
+    0.06em 0 0 color-mix(in srgb, var(--button-ink) 62%, transparent),
+    0.12em 0 0 color-mix(in srgb, var(--button-ink) 34%, transparent);
   cursor: pointer;
 }
 
@@ -368,14 +398,13 @@ button:disabled {
 
 .control:has(button:disabled) {
   cursor: wait;
-  opacity: 0.65;
 }
 
 .mode:focus-within,
 .stem:focus-within,
 .check:focus-within,
 .control:focus-within {
-  outline: 2px solid var(--line);
+  outline: 2px solid AccentColor;
   outline-offset: 0;
 }
 
@@ -387,15 +416,19 @@ button:disabled {
 }
 
 .rights {
+  display: flex;
+  flex-direction: column;
   margin: 0.85rem 0.15rem 0;
   padding-bottom: 0.85rem;
-  color: var(--ok);
+  color: var(--legend);
   font-size: 0.88rem;
 }
 
 #slogan {
   display: block;
+  order: 1;
   min-height: 2.64rem;
+  margin-top: 0.85rem;
 }
 
 .sites {
@@ -407,7 +440,7 @@ button:disabled {
 }
 
 .sites a {
-  color: var(--ok);
+  color: var(--legend);
   text-decoration: none;
 }
 
@@ -418,15 +451,28 @@ button:disabled {
 
 #status {
   margin: 0;
-  font-weight: 650;
+  color: var(--legend);
+  font-size: 0.88rem;
+  font-weight: 400;
 }
 
 #status[data-state="error"] {
   color: var(--danger);
 }
 
-#status[data-state="done"] {
-  color: var(--ok);
+#folder {
+  margin: 0.85rem 0 0;
+  font-size: 0.88rem;
+}
+
+#folder a {
+  color: var(--legend);
+  text-decoration: none;
+}
+
+#folder a:hover,
+#folder a:focus-visible {
+  text-decoration: underline;
 }
 
 #files {
@@ -446,16 +492,17 @@ button:disabled {
 #files a {
   display: block;
   padding: 0.75rem 0.85rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--separator);
   border-radius: 0.75rem;
-  color: #ccff00;
+  background: var(--group);
+  color: var(--file-link);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
 #files a:hover,
 #files a:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--control-border);
 }
 
 #stems {
@@ -481,7 +528,7 @@ button:disabled {
   gap: 0.55rem;
   min-height: 2.6rem;
   padding: 0.45rem 0.7rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 0.7rem;
   background-color: white;
 }
@@ -498,7 +545,7 @@ button:disabled {
   overflow: auto;
   border-radius: 0.75rem;
   background: #141414;
-  color: var(--ok);
+  color: #00ff80;
   font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
   font-size: 0.82rem;
   line-height: 1.45;

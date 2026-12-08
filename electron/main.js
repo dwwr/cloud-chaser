@@ -1,13 +1,18 @@
-const { app, BrowserWindow, ipcMain, nativeImage, screen, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, screen, shell } = require("electron");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const http = require("http");
 const path = require("path");
 const { prepare, supportEnv } = require("./setup");
 
+const WINDOW_BACKGROUND = {
+  light: "#ececec",
+  dark: "#1e1e1e",
+};
+
 const FIT_CSS = [
-  "html, body { margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: 100% !important; background: #0080ff !important; overflow-x: hidden !important; overflow-y: auto !important; }",
-  "main { width: 40rem !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }",
+  "html, body { margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: 100% !important; overflow-x: hidden !important; overflow-y: auto !important; }",
+  "main { width: 40rem !important; max-width: none !important; margin: 0 !important; padding: 1rem !important; }",
   "#form { margin: 0 !important; }",
 ].join("");
 
@@ -17,38 +22,22 @@ const FIT_PAGE = `(() => {
   }
   window.__cloudChaserFit = true;
   const report = () => {
-    const form = document.querySelector("#form");
-    if (!form || !window.cloudChaser) {
+    const main = document.querySelector("main");
+    if (!main || !window.cloudChaser) {
       return;
     }
-    const formBox = form.getBoundingClientRect();
-    let right = formBox.right;
-    let bottom = formBox.bottom;
-    const result = document.querySelector("#result");
-    if (result && !result.hidden) {
-      const resultBox = result.getBoundingClientRect();
-      right = Math.max(right, resultBox.right);
-      bottom = Math.max(bottom, resultBox.bottom);
-    }
-    const sites = document.querySelector(".sites");
-    if (sites) {
-      const sitesBox = sites.getBoundingClientRect();
-      right = Math.max(right, sitesBox.right);
-      bottom = Math.max(bottom, sitesBox.bottom);
-    }
-    const rights = document.querySelector(".rights");
-    if (rights) {
-      const rightsBox = rights.getBoundingClientRect();
-      right = Math.max(right, rightsBox.right);
-      bottom = Math.max(bottom, rightsBox.bottom);
-    }
-    window.cloudChaser.setContentSize(right, bottom);
+    const box = main.getBoundingClientRect();
+    window.cloudChaser.setContentSize(box.right, box.bottom);
   };
   const watch = new ResizeObserver(report);
+  const main = document.querySelector("main");
   const form = document.querySelector("#form");
   const result = document.querySelector("#result");
   const sites = document.querySelector(".sites");
   const rights = document.querySelector(".rights");
+  if (main) {
+    watch.observe(main);
+  }
   if (form) {
     watch.observe(form);
   }
@@ -70,6 +59,53 @@ let port = 8765;
 let win = null;
 let lockedWidth = null;
 let lockTimer = null;
+let systemChrome = false;
+
+function windowBackground() {
+  return nativeTheme.shouldUseDarkColors ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light;
+}
+
+function applySystemWindow() {
+  systemChrome = true;
+  if (!win) {
+    return;
+  }
+  win.setBackgroundColor(windowBackground());
+}
+
+function installAppMenu() {
+  if (process.platform !== "darwin") {
+    return;
+  }
+  const template = [
+    {
+      label: app.name,
+      submenu: [
+        { role: "about" },
+        { type: "separator" },
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "unhide" },
+        { type: "separator" },
+        { role: "quit" },
+      ],
+    },
+    {
+      label: "Edit",
+      submenu: [
+        { role: "undo" },
+        { role: "redo" },
+        { type: "separator" },
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+        { type: "separator" },
+        { role: "selectAll" },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
 
 function lockVerticalResize() {
   if (!win || lockedWidth != null) {
@@ -94,6 +130,18 @@ function scheduleLock() {
   clearTimeout(lockTimer);
   lockTimer = setTimeout(lockVerticalResize, 500);
 }
+
+ipcMain.handle("choose-folder", async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: "Choose a folder",
+    buttonLabel: "Save",
+    properties: ["openDirectory", "createDirectory"],
+  });
+  if (result.canceled || result.filePaths.length === 0) {
+    return null;
+  }
+  return result.filePaths[0];
+});
 
 ipcMain.on("content-size", (_event, size) => {
   if (!win || !size || lockedWidth != null) {
@@ -235,8 +283,22 @@ function appendLog(target, chunk) {
   return logChain;
 }
 
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function waitForSplashFade() {
+  return win.webContents.executeJavaScript(`new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      const caption = document.querySelector(".caption");
+      if (!caption) {
+        resolve();
+        return;
+      }
+      const running = caption.getAnimations();
+      if (running.length === 0) {
+        resolve();
+        return;
+      }
+      Promise.all(running.map((item) => item.finished)).then(() => resolve());
+    });
+  })`);
 }
 
 function loadSetup() {
@@ -305,6 +367,13 @@ app.on("window-all-closed", () => {
 app.on("before-quit", stopServer);
 
 app.whenReady().then(async () => {
+  installAppMenu();
+  nativeTheme.on("updated", () => {
+    if (!systemChrome) {
+      return;
+    }
+    applySystemWindow();
+  });
   const icon = nativeImage.createFromPath(path.join(__dirname, "icon.png"));
   if (process.platform === "darwin" && app.dock && !icon.isEmpty()) {
     app.dock.setIcon(icon);
@@ -366,11 +435,13 @@ app.whenReady().then(async () => {
   const boot = bootApp().then((error) => {
     bootResult = error;
   });
-  await delay(5000);
+  await waitForSplashFade();
   if (bootResult === null) {
+    applySystemWindow();
     await win.loadURL(`http://127.0.0.1:${port}/`);
     return;
   }
+  applySystemWindow();
   await revealSetup();
   if (bootResult === undefined) {
     await boot;
@@ -379,5 +450,6 @@ app.whenReady().then(async () => {
     await appendLog(win, `\n${bootResult.message}\n`);
     return;
   }
+  applySystemWindow();
   await win.loadURL(`http://127.0.0.1:${port}/`);
 });
