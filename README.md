@@ -5,9 +5,10 @@ Make instrumentals, split stems, export to different file types for remixing and
 
 **Only use this for tracks you uploaded or otherwise have the right to download.** Do not use it to take other people's music without permission.
 
-| splash | main | stem splitter |
-|---|---|---|
-|<img width="1280" height="1508" alt="cloud-chaser-splash" src="https://github.com/user-attachments/assets/f54df2b7-fafc-4b9c-9313-989b0b5bb850" /> |<img width="1280" height="1508" alt="cloud-chaser-main" src="https://github.com/user-attachments/assets/522daa23-6456-4f77-b482-4a3d51c54b71" />|<img width="1280" height="2208" alt="cloud-chaser-stems" src="https://github.com/user-attachments/assets/74440ef4-abac-46aa-b3cc-215910fbfc24" /> |
+| main | stem splitter |
+|---|---|
+|<img width="720" height="720" alt="cloud-chaser-1" src="https://github.com/user-attachments/assets/c199da81-7f27-4a34-a250-2a5516ca1dcc" />|<img width="720" alt="cloud-chaser-2" src="https://github.com/user-attachments/assets/8ba620e8-24a1-4ad1-aca6-8368c0c12656" /> |
+
 
 ## Mac app
 
