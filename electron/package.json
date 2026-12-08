@@ -11,8 +11,8 @@
     "dist": "electron-builder --mac zip"
   },
   "devDependencies": {
-    "electron": "^33.4.11",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.github.dwwr.cloud-chaser",
