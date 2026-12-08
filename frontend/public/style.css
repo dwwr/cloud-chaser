@@ -451,15 +451,28 @@ button:disabled {
 
 #status {
   margin: 0;
-  font-weight: 650;
+  color: var(--legend);
+  font-size: 0.88rem;
+  font-weight: 400;
 }
 
 #status[data-state="error"] {
   color: var(--danger);
 }
 
-#status[data-state="done"] {
-  color: var(--ok);
+#folder {
+  margin: 0.85rem 0 0;
+  font-size: 0.88rem;
+}
+
+#folder a {
+  color: var(--legend);
+  text-decoration: none;
+}
+
+#folder a:hover,
+#folder a:focus-visible {
+  text-decoration: underline;
 }
 
 #files {

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, screen, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, screen, shell } = require("electron");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const http = require("http");
@@ -130,6 +130,18 @@ function scheduleLock() {
   clearTimeout(lockTimer);
   lockTimer = setTimeout(lockVerticalResize, 500);
 }
+
+ipcMain.handle("choose-folder", async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: "Choose a folder",
+    buttonLabel: "Save",
+    properties: ["openDirectory", "createDirectory"],
+  });
+  if (result.canceled || result.filePaths.length === 0) {
+    return null;
+  }
+  return result.filePaths[0];
+});
 
 ipcMain.on("content-size", (_event, size) => {
   if (!win || !size || lockedWidth != null) {

@@ -75,28 +75,38 @@ LOG_LIMIT = 100_000
 MAX_UPLOAD = 512 * 1024 * 1024
 
 
+def chosen_folder(value: str) -> Path:
+    text = value.strip() if isinstance(value, str) else ""
+    if not text:
+        raise ValueError("Choose a folder.")
+    folder = Path(text).expanduser().resolve()
+    if not folder.is_dir():
+        raise ValueError("Choose a folder.")
+    return folder
+
+
 def command_for(
     mode: str,
     source: str,
     job_dir: Path,
     audio_format: str,
+    destination: Path,
     stems: list[str] | None = None,
     submix: bool = False,
 ) -> list[str]:
     cli = str(ROOT / "cli.py")
     python = sys.executable
-    downloads = str(job_dir / "downloads")
     if mode == "track":
-        return [python, cli, "track", "-o", downloads, "--format", audio_format, "--", source]
-    instrumental = str(job_dir / "instrumentals")
+        return [python, cli, "track", "-o", str(destination), "--format", audio_format, "--", source]
+    scratch = str(job_dir / "downloads")
     command = [
         python,
         cli,
         "instrumental",
         "-o",
-        downloads,
+        scratch,
         "--instrumental-dir",
-        instrumental,
+        str(destination),
     ]
     if audio_format == "mp3":
         command.append("--mp3")
@@ -127,6 +137,16 @@ def list_audio(directory: Path) -> list[Path]:
     if separated:
         return separated
     return found
+
+
+def reveal_folder(path: Path) -> None:
+    if sys.platform == "darwin":
+        subprocess.run(["open", str(path)], check=False)
+        return
+    if sys.platform == "win32":
+        os.startfile(path)
+        return
+    subprocess.run(["xdg-open", str(path)], check=False)
 
 
 def file_payload(job_id: str, job_dir: Path, path: Path) -> dict[str, str]:
@@ -271,10 +291,12 @@ class JobStore:
         url: str,
         mode: str,
         audio_format: str,
+        destination: str,
         stems: list[str] | None = None,
         submix: bool = False,
         upload: tuple[str, bytes] | None = None,
     ) -> dict[str, object]:
+        folder = chosen_folder(destination)
         if mode not in MODES:
             raise ValueError("Mode must be track or instrumental.")
         if upload is not None and mode == "track":
@@ -314,10 +336,15 @@ class JobStore:
                 "status": "queued",
                 "directory": directory,
                 "log_path": log_path,
+                "destination": folder,
             }
         thread = threading.Thread(
             target=self.run,
-            args=(job_id, command_for(mode, source, directory, audio_format, chosen, submix), log_path),
+            args=(
+                job_id,
+                command_for(mode, source, directory, audio_format, folder, chosen, submix),
+                log_path,
+            ),
             daemon=True,
         )
         thread.start()
@@ -401,6 +428,23 @@ class JobStore:
             return None
         return candidate
 
+    def saved_folder(self, job_id: str) -> Path | None:
+        if not JOB_ID.fullmatch(job_id):
+            return None
+        with self.lock:
+            job = self.jobs.get(job_id)
+            destination = job.get("destination") if job else None
+        if isinstance(destination, Path) and destination.is_dir():
+            return destination
+        return None
+
+    def reveal(self, job_id: str) -> bool:
+        folder = self.saved_folder(job_id)
+        if folder is None:
+            return False
+        reveal_folder(folder)
+        return True
+
 
 class Handler(BaseHTTPRequestHandler):
     server: "CloudServer"
@@ -456,6 +500,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def route_post(self) -> None:
         parts = self.parts()
+        if (
+            len(parts) == 4
+            and parts[0] == "api"
+            and parts[1] == "jobs"
+            and parts[3] == "reveal"
+        ):
+            if self.server.jobs.reveal(parts[2]):
+                self.send_json(200, {"ok": True})
+                return
+            self.send_json(404, {"error": "Job not found."})
+            return
         if parts != ["api", "jobs"]:
             self.send_json(404, {"error": "Not found."})
             return
@@ -490,8 +545,14 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(submix, bool):
             self.send_json(400, {"error": "Submix must be true or false."})
             return
+        destination = payload.get("destination")
+        if not isinstance(destination, str) or not destination.strip():
+            self.send_json(400, {"error": "Choose a folder."})
+            return
         try:
-            snapshot = self.server.jobs.create(url.strip(), mode, audio_format, stems, submix)
+            snapshot = self.server.jobs.create(
+                url.strip(), mode, audio_format, destination, stems, submix
+            )
         except ValueError as exc:
             self.send_json(400, {"error": str(exc)})
             return
@@ -519,11 +580,16 @@ class Handler(BaseHTTPRequestHandler):
         if raw_submix not in {"true", "false"}:
             self.send_json(400, {"error": "Submix must be true or false."})
             return
+        destination = field_value(fields, "destination")
+        if not destination:
+            self.send_json(400, {"error": "Choose a folder."})
+            return
         try:
             snapshot = self.server.jobs.create(
                 "",
                 mode,
                 audio_format,
+                destination,
                 stems,
                 raw_submix == "true",
                 upload=(filename, data),

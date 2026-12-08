@@ -370,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
 
     output_dir = Path(args.output_dir).expanduser().resolve()
     instrumental_dir = Path(args.instrumental_dir).expanduser().resolve()
-    work_dir = instrumental_dir / ".demucs-work"
+    work_dir = output_dir / ".demucs-work"
 
     try:
         mix_path = resolve_mix_path(
