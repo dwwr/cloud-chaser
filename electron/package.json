@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "dev": "npm run export --prefix ../frontend && electron .",
-    "dist": "electron-builder --mac zip"
+    "dist": "electron-builder --mac zip",
+    "dist:win": "electron-builder --win zip --x64"
   },
   "devDependencies": {
     "electron": "^45.6.1",
@@ -37,6 +38,11 @@
       "target": ["zip"],
       "identity": null,
       "gatekeeperAssess": false
+    },
+    "win": {
+      "icon": "icon.png",
+      "target": ["zip"],
+      "artifactName": "Cloud.Chaser-${version}-${arch}-win.${ext}"
     },
     "extraResources": [
       {

@@ -9,24 +9,38 @@ const zlib = require("zlib");
 const FFMPEG_RELEASE = "b6.1.1";
 const MEDIA_TOOLS = ["ffmpeg", "ffprobe"];
 const FFMPEG_ASSETS = {
-  arm64: {
-    ffmpeg: {
-      file: "ffmpeg-darwin-arm64.gz",
-      sha256: "8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa",
+  darwin: {
+    arm64: {
+      ffmpeg: {
+        file: "ffmpeg-darwin-arm64.gz",
+        sha256: "8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa",
+      },
+      ffprobe: {
+        file: "ffprobe-darwin-arm64.gz",
+        sha256: "d986a8ec7b030899fe66a8a288ed809a3543338705a3ce178cfb85869c5d80be",
+      },
     },
-    ffprobe: {
-      file: "ffprobe-darwin-arm64.gz",
-      sha256: "d986a8ec7b030899fe66a8a288ed809a3543338705a3ce178cfb85869c5d80be",
+    x64: {
+      ffmpeg: {
+        file: "ffmpeg-darwin-x64.gz",
+        sha256: "929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106",
+      },
+      ffprobe: {
+        file: "ffprobe-darwin-x64.gz",
+        sha256: "d4da574d6e2e197bd259b47d69cf262df9e312af24ad960444f6d806d3d4c186",
+      },
     },
   },
-  x64: {
-    ffmpeg: {
-      file: "ffmpeg-darwin-x64.gz",
-      sha256: "929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106",
-    },
-    ffprobe: {
-      file: "ffprobe-darwin-x64.gz",
-      sha256: "d4da574d6e2e197bd259b47d69cf262df9e312af24ad960444f6d806d3d4c186",
+  win32: {
+    x64: {
+      ffmpeg: {
+        file: "ffmpeg-win32-x64.gz",
+        sha256: "8883a3dffbd0a16cf4ef95206ea05283f78908dbfb118f73c83f4951dcc06d77",
+      },
+      ffprobe: {
+        file: "ffprobe-win32-x64.gz",
+        sha256: "f309e6223ad89d2fe54bccd420a7709b66fd27540674e92309578ed491a43c8d",
+      },
     },
   },
 };
@@ -180,7 +194,8 @@ function canRun(command, args, env) {
 }
 
 function toolPath(support, name) {
-  return path.join(support, "ffmpeg", name);
+  const file = process.platform === "win32" ? `${name}.exe` : name;
+  return path.join(support, "ffmpeg", file);
 }
 
 function findFfmpeg(support) {
@@ -192,10 +207,11 @@ function findFfmpeg(support) {
 }
 
 async function downloadTool(support, name, onStatus) {
-  const assets = FFMPEG_ASSETS[process.arch];
+  const byPlatform = FFMPEG_ASSETS[process.platform];
+  const assets = byPlatform && byPlatform[process.arch];
   const asset = assets && assets[name];
   if (!asset) {
-    throw new Error(`${name} is not available for ${process.arch}.`);
+    throw new Error(`${name} is not available for ${process.platform} ${process.arch}.`);
   }
   const url = `https://github.com/eugeneware/ffmpeg-static/releases/download/${FFMPEG_RELEASE}/${asset.file}`;
   const packed = await download(url, name, onStatus);

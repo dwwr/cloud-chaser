@@ -247,7 +247,7 @@ function showFolder(id) {
   folder.replaceChildren();
   const link = document.createElement("a");
   link.href = "#";
-  link.textContent = "Show in Finder";
+  link.textContent = "Show folder";
   link.addEventListener("click", (event) => {
     event.preventDefault();
     fetch("/api/jobs/" + id + "/reveal", { method: "POST" });

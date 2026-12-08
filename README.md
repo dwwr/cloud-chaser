@@ -21,6 +21,16 @@ Make instrumentals, split stems, export to different file types for remixing and
    
 The first launch can take a while. Cloud Chaser installs its tools, the stem models, and ffmpeg. Later launches skip anything already installed.
 
+## Windows app
+
+**Windows (x64)**
+1. download `Cloud.Chaser-1.1.1-x64-win.zip`
+2. unzip it and run `Cloud Chaser.exe`
+3. Windows SmartScreen will warn because the app is not signed. Choose More info, then Run anyway.
+4. First launch installs necessary dependencies & tools.
+
+The first launch can take a while. Cloud Chaser installs its tools, the stem models, and ffmpeg. Later launches skip anything already installed.
+
 ## Command line
 
 The same release page has `cloud-chaser-cli-1.1.1.zip`. You can also use a checkout of this repository. The commands need Python 3.10 or newer.

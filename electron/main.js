@@ -175,16 +175,24 @@ function pythonBinary(binDir) {
 function runtimePaths() {
   if (app.isPackaged) {
     const resources = process.resourcesPath;
+    const python =
+      process.platform === "win32"
+        ? path.join(resources, "python", "python.exe")
+        : pythonBinary(path.join(resources, "python", "bin"));
     return {
-      python: pythonBinary(path.join(resources, "python", "bin")),
+      python,
       appRoot: path.join(resources, "app"),
       webRoot: path.join(resources, "ui"),
       packaged: true,
     };
   }
   const root = path.resolve(__dirname, "..");
+  const python =
+    process.platform === "win32"
+      ? path.join(root, ".venv", "Scripts", "python.exe")
+      : path.join(root, ".venv", "bin", "python");
   return {
-    python: path.join(root, ".venv", "bin", "python"),
+    python,
     appRoot: root,
     webRoot: path.join(root, "frontend", "out"),
     packaged: false,
@@ -228,9 +236,11 @@ function startServer(paths, support, ffmpegDir) {
   if (paths.packaged) {
     env.CLOUD_CHASER_JOBS = path.join(support, "jobs");
   }
-  env.PATH = [ffmpegDir, "/opt/homebrew/bin", "/usr/local/bin", env.PATH || ""]
-    .filter(Boolean)
-    .join(path.delimiter);
+  const pathEntries =
+    process.platform === "win32"
+      ? [ffmpegDir, env.PATH || ""]
+      : [ffmpegDir, "/opt/homebrew/bin", "/usr/local/bin", env.PATH || ""];
+  env.PATH = pathEntries.filter(Boolean).join(path.delimiter);
   env.PYTHONPATH = [paths.appRoot, path.join(support, "python-packages")].join(path.delimiter);
   server = spawn(
     paths.python,
