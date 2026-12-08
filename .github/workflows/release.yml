@@ -11,6 +11,9 @@ permissions:
 jobs:
   release:
     runs-on: macos-latest
+    outputs:
+      publish: ${{ steps.gate.outputs.publish }}
+      version: ${{ steps.gate.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -97,9 +100,11 @@ jobs:
         with:
           name: Cloud Chaser ${{ steps.gate.outputs.version }}
           body: |
-            The Mac app and the command-line tools.
+            The Mac app, the Windows app, and the command-line tools.
 
             **Mac, Apple silicon.** Download `Cloud.Chaser-${{ steps.gate.outputs.version }}-arm64-mac.zip`, unzip it, and move `Cloud Chaser.app` to Applications. The app is not signed. The first time you open it, macOS blocks it. Open System Settings, go to Privacy & Security, and click Open Anyway next to the Cloud Chaser message. Confirm when macOS asks again. The first launch installs the tools, the stem models, and ffmpeg.
+
+            **Windows (x64).** Download `Cloud.Chaser-${{ steps.gate.outputs.version }}-x64-win.zip`, unzip it, and run `Cloud Chaser.exe`. The app is not signed. Windows SmartScreen will warn. Choose More info, then Run anyway. The first launch installs the tools, the stem models, and ffmpeg.
 
             **Command line.** Download `cloud-chaser-cli-${{ steps.gate.outputs.version }}.zip`. Python 3.10 or newer. From that folder: `python3 -m venv .venv`, `source .venv/bin/activate`, then `pip install -e .`. For instrumentals, `pip install -e ".[instrumental]"`.
 
@@ -107,3 +112,47 @@ jobs:
           files: |
             electron/dist/*.zip
             cloud-chaser-cli-*.zip
+
+  windows:
+    needs: release
+    if: needs.release.outputs.publish == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            electron/package-lock.json
+
+      - name: Export the app page
+        working-directory: frontend
+        run: npm ci && npm run export
+
+      - name: Install the standalone Python
+        working-directory: electron
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://github.com/astral-sh/python-build-standalone/releases/download/20261110/cpython-3.12.16+20261110-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+          sha=355ee61b8207b91574491b1c6dc9b0ebb4408fc56bfafe498f3ef439314b52dc
+          mkdir -p vendor
+          curl -fsSL "$url" -o /tmp/cpython.tar.gz
+          echo "${sha}  /tmp/cpython.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/cpython.tar.gz -C vendor
+          vendor/python/python.exe -m pip --version
+
+      - name: Pack the Windows zip
+        working-directory: electron
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm ci && npm run dist:win
+
+      - name: Upload the Windows zip
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" electron/dist/*.zip --clobber
