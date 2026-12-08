@@ -12,7 +12,7 @@ Make instrumentals, split stems, export to different file types for remixing and
 ## Mac app
 
 **Mac (Apple silicon)** 
-1. download `Cloud.Chaser-1.1.1-arm64-mac.zip`
+1. download `Cloud.Chaser-1.2.0-arm64-mac.zip`
 2. unzip, drag .app to applications folder
 3. try to open it- it will fail, don't move to trash
 4. open Settings -> Privacy & Security, scroll to Security at bottom, and update "Allow applications from" -> App Store & Known Developers
@@ -24,7 +24,7 @@ The first launch can take a while. Cloud Chaser installs its tools, the stem mod
 ## Windows app
 
 **Windows (x64)**
-1. download `Cloud.Chaser-1.1.1-x64-win.zip`
+1. download `Cloud.Chaser-1.2.0-x64-win.zip`
 2. unzip it and run `Cloud Chaser.exe`
 3. Windows SmartScreen will warn because the app is not signed. Choose More info, then Run anyway.
 4. First launch installs necessary dependencies & tools.
@@ -33,10 +33,10 @@ The first launch can take a while. Cloud Chaser installs its tools, the stem mod
 
 ## Command line
 
-The same release page has `cloud-chaser-cli-1.1.1.zip`. You can also use a checkout of this repository. The commands need Python 3.10 or newer.
+The same release page has `cloud-chaser-cli-1.2.0.zip`. You can also use a checkout of this repository. The commands need Python 3.10 or newer.
 
 ```bash
-unzip cloud-chaser-cli-1.1.1.zip -d cloud-chaser
+unzip cloud-chaser-cli-1.2.0.zip -d cloud-chaser
 cd cloud-chaser
 python3 -m venv .venv
 source .venv/bin/activate
